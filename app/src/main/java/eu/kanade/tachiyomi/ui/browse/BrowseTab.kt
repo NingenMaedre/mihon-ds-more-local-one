@@ -1,3 +1,4 @@
+// Changed in the personal Mihon DS fork for local reading.
 package eu.kanade.tachiyomi.ui.browse
 
 import androidx.compose.animation.graphics.res.animatedVectorResource

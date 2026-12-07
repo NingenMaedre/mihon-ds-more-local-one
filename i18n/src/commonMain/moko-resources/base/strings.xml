@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Changed in the personal Mihon DS fork: local browsing and PDF messages. -->
 <resources>
     <string name="app_name" translatable="false">Mihon DS</string>
 
@@ -787,6 +788,8 @@
     <string name="local_folder_unavailable">Folder unavailable. Check that the SD card is inserted and the app still has access.</string>
     <string name="local_folder_empty">This folder has no supported files or subfolders.</string>
     <string name="local_open_failed">Could not open this file or folder.</string>
+    <string name="local_pdf_protected">This PDF uses password protection or an unsupported security scheme.</string>
+    <string name="local_pdf_unreadable">This PDF could not be opened. It may be damaged or incompatible.</string>
     <string name="other_source">Other</string>
     <string name="last_used_source">Last used</string>
     <string name="pinned_sources">Pinned</string>

@@ -1,3 +1,4 @@
+// Changed in the personal Mihon DS fork for local reading.
 package eu.kanade.tachiyomi.ui.reader.loader
 
 import android.content.Context
@@ -6,6 +7,9 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withLock
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import tachiyomi.core.common.i18n.stringResource
@@ -33,44 +37,49 @@ class ChapterLoader(
      * Assigns the chapter's page loader and loads the its pages. Returns immediately if the chapter
      * is already loaded.
      */
-    suspend fun loadChapter(chapter: ReaderChapter) {
-        if (chapterIsReady(chapter)) {
-            return
+    suspend fun loadChapter(chapter: ReaderChapter) = chapter.loadMutex.withLock {
+        val generation = synchronized(chapter) {
+            if (chapter.state is ReaderChapter.State.Loaded && chapter.pageLoader != null) return@withLock
+            chapter.state = ReaderChapter.State.Loading
+            chapter.loadGeneration
         }
 
-        chapter.state = ReaderChapter.State.Loading
-        withIOContext {
-            logcat { "Loading pages for ${chapter.chapter.name}" }
-            try {
+        try {
+            withIOContext {
+                logcat { "Loading pages for ${chapter.chapter.name}" }
                 val loader = getPageLoader(chapter)
-                chapter.pageLoader = loader
-
-                val pages = loader.getPages()
-                    .onEach { it.chapter = chapter }
-
-                if (pages.isEmpty()) {
-                    throw Exception(context.stringResource(MR.strings.page_list_empty_error))
+                var kept = false
+                try {
+                    val pages = loader.getPages().onEach { it.chapter = chapter }
+                    if (pages.isEmpty()) {
+                        throw Exception(context.stringResource(MR.strings.page_list_empty_error))
+                    }
+                    ensureActive()
+                    synchronized(chapter) {
+                        if (generation != chapter.loadGeneration) throw CancellationException("Chapter was recycled")
+                        if (!chapter.chapter.read) {
+                            chapter.requestedPage = chapter.chapter.last_page_read.coerceIn(0, pages.lastIndex)
+                        }
+                        chapter.pageLoader = loader
+                        chapter.state = ReaderChapter.State.Loaded(pages)
+                        kept = true
+                    }
+                } finally {
+                    if (!kept) loader.recycle()
                 }
-
-                // If the chapter is partially read, set the starting page to the last the user read
-                // otherwise use the requested page.
-                if (!chapter.chapter.read) {
-                    chapter.requestedPage = chapter.chapter.last_page_read
-                }
-
-                chapter.state = ReaderChapter.State.Loaded(pages)
-            } catch (e: Throwable) {
-                chapter.state = ReaderChapter.State.Error(e)
-                throw e
             }
+        } catch (error: Throwable) {
+            synchronized(chapter) {
+                if (generation == chapter.loadGeneration && chapter.state == ReaderChapter.State.Loading) {
+                    chapter.state = if (error is CancellationException) {
+                        ReaderChapter.State.Wait
+                    } else {
+                        ReaderChapter.State.Error(error)
+                    }
+                }
+            }
+            throw error
         }
-    }
-
-    /**
-     * Checks [chapter] to be loaded based on present pages and loader in addition to state.
-     */
-    private fun chapterIsReady(chapter: ReaderChapter): Boolean {
-        return chapter.state is ReaderChapter.State.Loaded && chapter.pageLoader != null
     }
 
     /**
@@ -78,7 +87,7 @@ class ChapterLoader(
      */
     private fun getPageLoader(chapter: ReaderChapter): PageLoader {
         val dbChapter = chapter.chapter
-        val isDownloaded = downloadManager.isChapterDownloaded(
+        val isDownloaded = source !is LocalSource && downloadManager.isChapterDownloaded(
             dbChapter.name,
             dbChapter.scanlator,
             dbChapter.url,

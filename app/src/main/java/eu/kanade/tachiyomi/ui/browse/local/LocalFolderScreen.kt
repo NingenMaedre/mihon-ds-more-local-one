@@ -1,7 +1,10 @@
+// Changed in the personal Mihon DS fork for local reading.
 package eu.kanade.tachiyomi.ui.browse.local
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,6 +58,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
+import tachiyomi.source.local.io.LocalDocuments
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -81,12 +85,12 @@ data class LocalFolderScreen(val location: String, val title: String) : Screen()
             } ?: FolderContents.Unavailable
         }
 
-        val read: (UniFile) -> Unit = { file ->
+        val read: (Uri) -> Unit = { uri ->
             if (!opening) {
                 opening = true
                 scope.launch {
                     try {
-                        context.startActivity(withIOContext { readerIntent(context, file) })
+                        context.startActivity(withIOContext { readerIntent(context, uri) })
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {
@@ -124,7 +128,7 @@ data class LocalFolderScreen(val location: String, val title: String) : Screen()
                             )
                         }
                     }
-                    items(contents.entries, key = { it.file.uri.toString() }) { entry ->
+                    items(contents.entries, key = { it.uri.toString() }) { entry ->
                         ListItem(
                             headlineContent = { Text(entry.name) },
                             leadingContent = {
@@ -135,9 +139,9 @@ data class LocalFolderScreen(val location: String, val title: String) : Screen()
                             },
                             modifier = Modifier.clickable(enabled = !opening) {
                                 if (entry.isDirectory) {
-                                    navigator.push(LocalFolderScreen(entry.file.uri.toString(), entry.name))
+                                    navigator.push(LocalFolderScreen(entry.uri.toString(), entry.name))
                                 } else {
-                                    read(entry.file)
+                                    read(entry.uri)
                                 }
                             },
                         )
@@ -155,44 +159,40 @@ data class LocalFolderScreen(val location: String, val title: String) : Screen()
         }
     }
 
-    private fun listFolder(context: Context): FolderContents.Available {
-        val folder = checkNotNull(UniFile.fromUri(context, location.toUri()))
-        check(folder.isDirectory && folder.canRead())
-        val files = checkNotNull(folder.listFiles()).filterNot { it.name.orEmpty().startsWith('.') }
-        val entries = files.mapNotNull { file ->
-            val isDirectory = file.isDirectory
-            file.name?.takeIf { isDirectory || Format.isSupportedFile(file) }?.let { name ->
-                FolderEntry(file, name, isDirectory)
-            }
-        }.sortedWith(
-            compareByDescending<FolderEntry> { it.isDirectory }.thenComparator { first, second ->
+    private suspend fun listFolder(context: Context): FolderContents.Available {
+        val document = location.toUri().let {
+            if (DocumentsContract.isDocumentUri(context, it)) it else LocalDocuments.rootDocument(it)
+        }
+        val children = LocalDocuments.listChildren(context, document)
+        val entries = children.filter { it.isDirectory || Format.isSupportedName(it.name) }.sortedWith(
+            compareByDescending<LocalDocuments.Entry> { it.isDirectory }.thenComparator { first, second ->
                 first.name.compareToCaseInsensitiveNaturalOrder(second.name)
             },
         )
-        val hasImages = files.any { file ->
-            file.isFile && (ImageUtil.isImage(file.name?.lowercase()) || file.type?.startsWith("image/") == true)
+        val hasImages = children.any {
+            !it.isDirectory && (ImageUtil.isImage(it.name.lowercase()) || it.mimeType.startsWith("image/"))
         }
-        return FolderContents.Available(folder, entries, hasImages)
+        return FolderContents.Available(document, entries, hasImages)
     }
 
     private sealed interface FolderContents {
         data object Unavailable : FolderContents
-        data class Available(val folder: UniFile, val entries: List<FolderEntry>, val hasImages: Boolean) :
+        data class Available(val folder: Uri, val entries: List<LocalDocuments.Entry>, val hasImages: Boolean) :
             FolderContents
     }
-
-    private data class FolderEntry(val file: UniFile, val name: String, val isDirectory: Boolean)
 }
 
-private suspend fun readerIntent(context: Context, file: UniFile): Intent {
+private suspend fun readerIntent(context: Context, uri: Uri): Intent {
+    LocalDocuments.requireReadGrant(context, uri)
+    val file = checkNotNull(UniFile.fromUri(context, uri))
     val sourceManager = Injekt.get<SourceManager>()
     sourceManager.isInitialized.first { it }
     val source = sourceManager.get(LocalSource.ID) as LocalSource
     val entry = source.getStandaloneManga(file)
+    val chapters = source.getChapterList(entry)
     val manga = Injekt.get<NetworkToLocalManga>()(entry.toDomainManga(source.id))
     val getChapter = Injekt.get<GetChapterByUrlAndMangaId>()
     val chapter = getChapter.await(entry.url, manga.id) ?: run {
-        val chapters = source.getChapterList(entry)
         Injekt.get<SyncChaptersWithSource>().await(chapters, manga, source)
         checkNotNull(getChapter.await(entry.url, manga.id))
     }

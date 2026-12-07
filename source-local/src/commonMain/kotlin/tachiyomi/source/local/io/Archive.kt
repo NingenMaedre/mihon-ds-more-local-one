@@ -1,3 +1,4 @@
+// Modified for the personal Mihon DS fork: shared archive extension recognition.
 package tachiyomi.source.local.io
 
 import com.hippo.unifile.UniFile
@@ -8,6 +9,10 @@ object Archive {
     private val SUPPORTED_ARCHIVE_TYPES = listOf("zip", "cbz", "rar", "cbr", "7z", "cb7", "tar", "cbt")
 
     fun isSupported(file: UniFile): Boolean {
-        return file.extension?.lowercase() in SUPPORTED_ARCHIVE_TYPES
+        return isSupportedExtension(file.extension)
+    }
+
+    internal fun isSupportedExtension(extension: String?): Boolean {
+        return extension?.lowercase() in SUPPORTED_ARCHIVE_TYPES
     }
 }

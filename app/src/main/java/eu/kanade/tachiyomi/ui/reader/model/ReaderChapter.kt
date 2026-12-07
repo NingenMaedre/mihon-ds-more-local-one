@@ -1,9 +1,11 @@
+// Modified for the personal Mihon DS fork: invalidate background loads on chapter recycling.
 package eu.kanade.tachiyomi.ui.reader.model
 
 import eu.kanade.domain.chapter.model.toDbChapter
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
 import tachiyomi.core.common.util.system.logcat
 
 data class ReaderChapter(val chapter: Chapter) {
@@ -23,17 +25,23 @@ data class ReaderChapter(val chapter: Chapter) {
     var requestedPage: Int = 0
     var requestedPageFromResume: Boolean = true
 
+    internal val loadMutex = Mutex()
+    internal var loadGeneration = 0
+        private set
     private var references = 0
 
     constructor(chapter: tachiyomi.domain.chapter.model.Chapter) : this(chapter.toDbChapter())
 
+    @Synchronized
     fun ref() {
         references++
     }
 
+    @Synchronized
     fun unref() {
         references--
         if (references == 0) {
+            loadGeneration++
             if (pageLoader != null) {
                 logcat { "Recycling chapter ${chapter.name}" }
             }

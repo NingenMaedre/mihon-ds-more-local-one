@@ -1,7 +1,8 @@
+// Changed in the personal Mihon DS fork for local reading.
 package tachiyomi.source.local
 
-import android.content.ContentResolver
 import android.content.Context
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -13,6 +14,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.json.Json
@@ -40,10 +42,12 @@ import tachiyomi.source.local.filter.OrderBy
 import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.io.Archive
 import tachiyomi.source.local.io.Format
+import tachiyomi.source.local.io.LocalDocuments
 import tachiyomi.source.local.io.LocalSourceFileSystem
 import tachiyomi.source.local.io.PdfReader
 import tachiyomi.source.local.metadata.fillMetadata
 import uy.kohesive.injekt.injectLazy
+import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import kotlin.time.Duration.Companion.days
@@ -148,10 +152,16 @@ actual class LocalSource(
 
     private fun getStandaloneFile(url: String): UniFile {
         val uri = url.removePrefix(STANDALONE_PREFIX).toUri()
-        return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
-            ?.let { UniFile.fromUri(context, it) }
-            ?.takeIf { it.canRead() }
-            ?: throw Exception(context.stringResource(MR.strings.chapter_not_found))
+        val file = try {
+            LocalDocuments.requireReadGrant(context, uri)
+            if (DocumentsContract.isDocumentUri(context, uri)) UniFile.fromUri(context, uri) else null
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        return file?.takeIf { it.canRead() }
+            ?: throw IOException(context.stringResource(MR.strings.chapter_not_found))
     }
 
     // Manga details related
@@ -303,15 +313,18 @@ actual class LocalSource(
                         .parseChapterNumber(manga.title, this.name, this.chapter_number.toDouble())
                         .toFloat()
 
-                    val format = Format.valueOf(chapterFile)
-                    if (format is Format.Epub) {
-                        format.file.epubReader(context).use { epub ->
-                            epub.fillMetadata(manga, this)
+                    try {
+                        when (val format = Format.valueOf(chapterFile)) {
+                            is Format.Epub -> format.file.epubReader(context).use { it.fillMetadata(manga, this) }
+                            is Format.Pdf -> Unit
+                            else -> getComicInfoForChapter(chapterFile) { stream ->
+                                setChapterDetailsFromComicInfoFile(stream, this)
+                            }
                         }
-                    } else if (format !is Format.Pdf) {
-                        getComicInfoForChapter(chapterFile) { stream ->
-                            setChapterDetailsFromComicInfoFile(stream, this)
-                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        logcat(LogPriority.WARN, error) { "Unable to read local chapter metadata" }
                     }
                 }
             }

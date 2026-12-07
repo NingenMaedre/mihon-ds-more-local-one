@@ -1,3 +1,4 @@
+// Changed in the personal Mihon DS fork for local reading.
 package eu.kanade.tachiyomi.ui.reader.loader
 
 import eu.kanade.tachiyomi.source.model.Page
