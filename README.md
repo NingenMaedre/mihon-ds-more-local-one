@@ -52,6 +52,12 @@ Side-by-side view across the hinge:
 
 Mihon DS is designed to coexist with the official Mihon app without conflict.
 
+### Read files from your device
+
+Open **Browse → Local → Add folder** and select a folder on your SD card or in internal storage using the Android picker. Open the saved shortcut, browse its subfolders, and tap a CBZ, CBR, PDF, image-based EPUB, or other supported comic archive. In a folder with image files, choose **Read images in this folder**. The reader saves your progress in History and reads files in place.
+
+Choose **Browse → Local → Local source** for your existing Mihon-style library in the managed `local` folder.
+
 ### Storage & Data Sharing
 When you first launch Mihon DS, you will be asked to select a storage folder.
 *   **Shared Content:** If you select the **same folder** as your main Mihon app, both apps will share the same **Downloads** and **Backups**. This allows you to read your existing library downloads in either app.

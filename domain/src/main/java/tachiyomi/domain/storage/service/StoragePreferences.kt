@@ -9,5 +9,7 @@ class StoragePreferences(
     private val preferenceStore: PreferenceStore,
 ) {
 
+    fun localFolders() = preferenceStore.getStringSet(Preference.appStateKey("local_folders"), emptySet())
+
     fun baseStorageDirectory() = preferenceStore.getString(Preference.appStateKey("storage_dir"), folderProvider.path())
 }

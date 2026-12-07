@@ -1,6 +1,8 @@
 package tachiyomi.source.local
 
+import android.content.ContentResolver
 import android.content.Context
+import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
@@ -39,6 +41,7 @@ import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.io.Archive
 import tachiyomi.source.local.io.Format
 import tachiyomi.source.local.io.LocalSourceFileSystem
+import tachiyomi.source.local.io.PdfReader
 import tachiyomi.source.local.metadata.fillMetadata
 import uy.kohesive.injekt.injectLazy
 import java.io.InputStream
@@ -138,8 +141,23 @@ actual class LocalSource(
         MangasPage(mangas, false)
     }
 
+    fun getStandaloneManga(file: UniFile): SManga = SManga.create().apply {
+        url = STANDALONE_PREFIX + file.uri
+        title = (if (file.isDirectory) file.name else file.nameWithoutExtension).orEmpty()
+    }
+
+    private fun getStandaloneFile(url: String): UniFile {
+        val uri = url.removePrefix(STANDALONE_PREFIX).toUri()
+        return uri.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+            ?.let { UniFile.fromUri(context, it) }
+            ?.takeIf { it.canRead() }
+            ?: throw Exception(context.stringResource(MR.strings.chapter_not_found))
+    }
+
     // Manga details related
     override suspend fun getMangaDetails(manga: SManga): SManga = withIOContext {
+        if (manga.url.startsWith(STANDALONE_PREFIX)) return@withIOContext manga
+
         coverManager.find(manga.url)?.let {
             manga.thumbnail_url = it.uri.toString()
         }
@@ -256,10 +274,22 @@ actual class LocalSource(
 
     // Chapters
     override suspend fun getChapterList(manga: SManga): List<SChapter> = withIOContext {
+        if (manga.url.startsWith(STANDALONE_PREFIX)) {
+            val file = getStandaloneFile(manga.url)
+            return@withIOContext listOf(
+                SChapter.create().apply {
+                    url = manga.url
+                    name = manga.title
+                    chapter_number = 1f
+                    date_upload = file.lastModified()
+                },
+            )
+        }
+
         val chapters = fileSystem.getFilesInMangaDirectory(manga.url)
             // Only keep supported formats
             .filterNot { it.name.orEmpty().startsWith('.') }
-            .filter { it.isDirectory || Archive.isSupported(it) || it.extension.equals("epub", true) }
+            .filter { it.isDirectory || Format.isSupportedFile(it) }
             .map { chapterFile ->
                 SChapter.create().apply {
                     url = "${manga.url}/${chapterFile.name}"
@@ -278,7 +308,7 @@ actual class LocalSource(
                         format.file.epubReader(context).use { epub ->
                             epub.fillMetadata(manga, this)
                         }
-                    } else {
+                    } else if (format !is Format.Pdf) {
                         getComicInfoForChapter(chapterFile) { stream ->
                             setChapterDetailsFromComicInfoFile(stream, this)
                         }
@@ -306,17 +336,17 @@ actual class LocalSource(
     override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("Unused")
 
     fun getFormat(chapter: SChapter): Format {
-        try {
+        val file = if (chapter.url.startsWith(STANDALONE_PREFIX)) {
+            getStandaloneFile(chapter.url)
+        } else {
             val (mangaDirName, chapterName) = chapter.url.split('/', limit = 2)
-            return fileSystem.getBaseDirectory()
-                ?.findFile(mangaDirName)
-                ?.findFile(chapterName)
-                ?.let(Format.Companion::valueOf)
+            fileSystem.getBaseDirectory()?.findFile(mangaDirName)?.findFile(chapterName)
                 ?: throw Exception(context.stringResource(MR.strings.chapter_not_found))
-        } catch (e: Format.UnknownFormatException) {
+        }
+        return try {
+            Format.valueOf(file)
+        } catch (_: Format.UnknownFormatException) {
             throw Exception(context.stringResource(MR.strings.local_invalid_format))
-        } catch (e: Exception) {
-            throw e
         }
     }
 
@@ -354,6 +384,11 @@ actual class LocalSource(
                         entry?.let { coverManager.update(manga, epub.getInputStream(it)!!) }
                     }
                 }
+                is Format.Pdf -> {
+                    PdfReader(context, format.file).use { pdf ->
+                        if (pdf.pageCount == 0) null else coverManager.update(manga, pdf.openPage(0))
+                    }
+                }
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e) { "Error updating cover for ${manga.title}" }
@@ -365,6 +400,7 @@ actual class LocalSource(
         const val ID = 0L
         const val HELP_URL = "https://mihon.app/docs/guides/local-source/"
 
+        private const val STANDALONE_PREFIX = "/saf/"
         private val LATEST_THRESHOLD = 7.days.inWholeMilliseconds
     }
 }

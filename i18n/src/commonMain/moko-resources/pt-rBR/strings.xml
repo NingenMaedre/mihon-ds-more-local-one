@@ -161,6 +161,15 @@
     <string name="updating_category">Atualizando categoria</string>
     <string name="no_more_results">Não há mais resultados</string>
     <string name="local_source">Fonte local</string>
+    <string name="local_files">Local</string>
+    <string name="local_add_folder">Adicionar pasta</string>
+    <string name="local_add_folder_summary">Escolha uma pasta no cartão SD ou no armazenamento interno.</string>
+    <string name="local_remove_folder">Remover atalho da pasta</string>
+    <string name="local_source_folder_summary">Acesse a pasta local gerenciada pelo Mihon DS.</string>
+    <string name="local_read_folder_images">Ler imagens desta pasta</string>
+    <string name="local_folder_unavailable">Pasta indisponível. Verifique se o cartão SD está inserido e se o app ainda tem acesso.</string>
+    <string name="local_folder_empty">Esta pasta não contém arquivos compatíveis nem subpastas.</string>
+    <string name="local_open_failed">Não foi possível abrir este arquivo ou pasta.</string>
     <string name="ongoing">Em andamento</string>
     <string name="unknown">Desconhecido</string>
     <string name="licensed">Licenciado</string>
