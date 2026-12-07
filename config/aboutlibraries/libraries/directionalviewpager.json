@@ -1,0 +1,9 @@
+{
+  "uniqueId": "com.github.tachiyomiorg:DirectionalViewPager",
+  "artifactVersion": "1.0.0",
+  "name": "DirectionalViewPager",
+  "website": "https://github.com/tachiyomiorg/DirectionalViewPager",
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

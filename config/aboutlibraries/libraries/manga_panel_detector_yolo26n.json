@@ -2,7 +2,7 @@
   "uniqueId": "leoxs22:manga-panel-detector-yolo26n",
   "artifactVersion": "sha256-b1a7d8d4492e04a777ae0d3efd9dc1fbd6e8f361971eadb813279ce3dfd1b464",
   "name": "Manga Panel and Text Detector (YOLO26-nano)",
-  "description": "Bundled Guided Reading panel detector model. The model card identifies Leandro Narosky as author and states that the model was trained on the Manga109-s dataset (https://huggingface.co/datasets/hal-utokyo/Manga109-s).",
+  "description": "Bundled Guided Reading panel detector model. The model card identifies Leandro Narosky as author and states that the model was trained on the Manga109-s dataset (https://huggingface.co/datasets/hal-utokyo/Manga109-s) after fine-tuning Ultralytics YOLO26. The author corrected the original Apache 2.0 label to AGPL-3.0 in September 2026.",
   "website": "https://huggingface.co/leoxs22/manga-panel-detector-yolo26n",
   "developers": [
     {
@@ -10,7 +10,7 @@
     }
   ],
   "licenses": [
-    "Apache-2.0"
+    "AGPL-3.0-only"
   ],
   "tag": "model"
 }

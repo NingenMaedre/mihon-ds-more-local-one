@@ -1,0 +1,44 @@
+Mihon DS Local — personal, unofficial modification of Mihon DS
+
+Copyright © 2015 Javier Tomás
+Copyright © 2024 Mihon Open Source Project
+Copyright © 2024 Mihon DS Contributors
+
+Mihon: https://github.com/mihonapp/mihon
+Mihon DS: https://github.com/mis0suppe/mihon-ds
+Application source licence: Apache License, Version 2.0 (see LICENSE).
+Changes in this fork: local folders and reader hardening, experimental build
+automation and documentation. Summaries are in CHANGELOG.md and AUDITORIA.md.
+
+Third-party components directly involved in local reading
+- UniFile (Hippo Seven, tachiyomiorg), Apache-2.0. Its original NOTICE
+  is reproduced below and packaged separately with the app.
+- libarchive-android (Zhang Hai), Apache-2.0. The bundled native libarchive
+  has its own copyright and licence conditions, reproduced in
+  app/src/main/assets/notices/libarchive-LICENSE.txt.
+- FlexibleAdapter (Davide Steduto and contributors, including the arkon fork),
+  Apache-2.0. Optional local source build from c80135339bcff5f7f8c2c2380329dfc155b26232.
+- jsoup, MIT. The upstream licence is packaged in META-INF/jsoup/LICENSE.
+- Kotlin, AndroidX/Jetpack Compose, RecyclerView, moko-resources and LiteRT
+  use Apache-2.0 as listed in the app's open-source library notices.
+- PdfRenderer is part of Android's framework. This fork adds no PDF library to the APK.
+
+Guided-reading model
+Manga Panel and Text Detector (YOLO26-nano), by Leandro Narosky (leoxs22),
+fine-tuned from Ultralytics YOLO26 and trained on the Manga109-s dataset.
+The publisher identifies the weights as AGPL-3.0 and corrected the former
+Apache-2.0 listing in September 2026. This notice distinguishes the application
+source licence from the licence of the separately identified model weights.
+Model card: https://huggingface.co/leoxs22/manga-panel-detector-yolo26n
+Training dataset: https://huggingface.co/datasets/hal-utokyo/Manga109-s
+Bundled weight SHA-256:
+b1a7d8d4492e04a777ae0d3efd9dc1fbd6e8f361971eadb813279ce3dfd1b464
+Full AGPL-3.0 text: app/src/main/assets/notices/AGPL-3.0.txt
+
+Original UniFile NOTICE follows.
+UniFile
+Copyright 2015-2016 Hippo Seven
+The UniFile is forked from `android.support.v4.provider.DocumentFile`, but more powerful.
+
+香风智乃是最可爱的女孩子。
+chino kafuu is the cutest girl.
