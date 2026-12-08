@@ -1,3 +1,4 @@
+// Modified for the personal Mihon DS fork: allow checking formatting against a base revision.
 import org.gradle.accessors.dm.LibrariesForLibs
 
 plugins {
@@ -19,6 +20,8 @@ val xmlFormatExclude = buildList(2) {
     .toTypedArray()
 
 spotless {
+    providers.gradleProperty("formatFrom").orNull?.let { ratchetFrom(it) }
+
     kotlin {
         target("**/*.kt", "**/*.kts")
         targetExclude("**/build/**/*.kt")

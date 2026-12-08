@@ -1,3 +1,13 @@
+## Alterações do fork pessoal
+
+### Experimental — leitura local
+
+- Atalhos para pastas do armazenamento interno e cartão SD, com navegação por subpastas e abertura no leitor existente.
+- Suporte experimental a PDF sem senha usando o renderizador Android. Páginas sob demanda, limite de pixels e reaproveitamento da última imagem compatível com o limite de cache.
+- Tratamento de atalhos indisponíveis, verificação de permissões persistentes e fechamento seguro de arquivos quando o leitor troca de capítulo ou sai durante a leitura.
+- Preservação dos identificadores de capítulos locais e da estrutura do banco. A remoção de um atalho conserva o acesso necessário ao histórico.
+- Build debug sem os módulos de telemetria e atualização, com workflow dedicado. Atribuições do modelo guiado e das bibliotecas de leitura conferidas.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.

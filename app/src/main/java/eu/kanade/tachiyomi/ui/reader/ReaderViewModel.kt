@@ -1,3 +1,4 @@
+// Modified for the personal Mihon DS fork: dispose pending loads and bound restored progress.
 package eu.kanade.tachiyomi.ui.reader
 
 import android.app.Application
@@ -154,7 +155,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Chapter list for the active manga. It's retrieved lazily and should be accessed for the first
      * time in a background thread to avoid blocking the UI.
      */
-    private val chapterList by lazy {
+    private val chapterListDelegate = lazy {
         val manga = manga!!
         val chapters = runBlocking { getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true) }
 
@@ -224,6 +225,7 @@ class ReaderViewModel @JvmOverloads constructor(
             .map { it.toDbChapter() }
             .map(::ReaderChapter)
     }
+    private val chapterList by chapterListDelegate
 
     private val incognitoMode: Boolean by lazy { getIncognitoState.await(manga?.source) }
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading().get()
@@ -236,16 +238,19 @@ class ReaderViewModel @JvmOverloads constructor(
             .onEach { currentChapter ->
                 if (chapterPageIndex >= 0) {
                     // Restore from SavedState
-                    currentChapter.requestedPage = chapterPageIndex
+                    currentChapter.requestedPage = chapterPageIndex.coerceAtMost(currentChapter.lastPageIndex)
                     currentChapter.requestedPageFromResume = true
                 } else if (!currentChapter.chapter.read) {
-                    currentChapter.requestedPage = currentChapter.chapter.last_page_read
+                    currentChapter.requestedPage =
+                        currentChapter.chapter.last_page_read.coerceIn(0, currentChapter.lastPageIndex)
                     currentChapter.requestedPageFromResume = true
                 }
                 chapterId = currentChapter.chapter.id!!
             }
             .launchIn(viewModelScope)
     }
+
+    private val ReaderChapter.lastPageIndex get() = pages.orEmpty().lastIndex.coerceAtLeast(0)
 
     override fun onCleared() {
         val currentChapters = state.value.viewerChapters
@@ -254,6 +259,10 @@ class ReaderViewModel @JvmOverloads constructor(
             chapterToDownload?.let {
                 downloadManager.addDownloadsToStartOfQueue(listOf(it))
             }
+        }
+        // An initial load may have produced pages before the viewer took its references.
+        if (chapterListDelegate.isInitialized()) {
+            chapterList.forEach(ReaderChapter::recycleIfUnreferenced)
         }
     }
 

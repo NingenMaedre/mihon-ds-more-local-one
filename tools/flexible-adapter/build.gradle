@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.library' version '8.13.2'
+    id 'maven-publish'
+}
+android {
+    namespace 'eu.davidea.flexibleadapter'
+    compileSdk 36
+    sourceSets.main {
+        java.srcDirs('build/upstream/src/main/java')
+        res.srcDirs('build/upstream/src/main/res')
+    }
+    defaultConfig {
+        minSdk 14
+        buildConfigField 'String', 'VERSION_NAME', '"5.1.0"'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    publishing {
+        singleVariant('release')
+    }
+}
+dependencies {
+    implementation 'androidx.recyclerview:recyclerview:1.1.0'
+}
+publishing {
+    repositories {
+        maven { url = layout.buildDirectory.dir('maven') }
+    }
+    publications {
+        release(MavenPublication) {
+            groupId = 'com.github.arkon.FlexibleAdapter'
+            artifactId = 'flexible-adapter'
+            version = 'c8013533'
+            pom {
+                name = 'FlexibleAdapter'
+                url = 'https://github.com/arkon/FlexibleAdapter'
+                licenses {
+                    license {
+                        name = 'Apache License, Version 2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0'
+                    }
+                }
+            }
+            afterEvaluate { from components.release }
+        }
+    }
+}

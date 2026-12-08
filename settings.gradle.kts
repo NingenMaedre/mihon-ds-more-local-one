@@ -1,3 +1,4 @@
+// Modified for the personal Mihon DS fork: optional, pinned FlexibleAdapter build from source.
 pluginManagement {
     resolutionStrategy {
         eachPlugin {
@@ -29,6 +30,11 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven(url = uri("tools/flexible-adapter/build/maven")) {
+            content {
+                includeModule("com.github.arkon.FlexibleAdapter", "flexible-adapter")
+            }
+        }
         mavenCentral()
         google()
         maven(url = "https://www.jitpack.io")
