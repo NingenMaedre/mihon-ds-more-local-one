@@ -40,14 +40,19 @@ data class ReaderChapter(val chapter: Chapter) {
     @Synchronized
     fun unref() {
         references--
-        if (references == 0) {
-            loadGeneration++
-            if (pageLoader != null) {
-                logcat { "Recycling chapter ${chapter.name}" }
-            }
-            pageLoader?.recycle()
-            pageLoader = null
-            state = State.Wait
+        recycleIfUnreferenced()
+    }
+
+    @Synchronized
+    internal fun recycleIfUnreferenced() {
+        if (references != 0) return
+        loadGeneration++
+        val loader = pageLoader
+        pageLoader = null
+        state = State.Wait
+        if (loader != null) {
+            logcat { "Recycling chapter ${chapter.name}" }
+            loader.recycle()
         }
     }
 
