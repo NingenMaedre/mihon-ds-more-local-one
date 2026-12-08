@@ -41,7 +41,7 @@ Registre modelo, versão do Android, commit do APK, arquivo usado e resultado de
 - [ ] Remover atalho o tira da lista. Abrir um item já lido pelo Histórico ainda funciona enquanto a permissão estiver válida. Revogar acesso, ejetar e reinserir o cartão mostra o aviso e permite tentar novamente.
 - [ ] Abra PDF, CBZ, CBR e pasta de imagens separadamente. Confirme ordem das páginas, zoom, modos de leitura usuais e reabertura pela última página. Registre os formatos que foram de fato abertos.
 - [ ] Teste um PDF com página grande, um longo, um truncado e um protegido por senha. A mensagem deve aparecer sem fechar o aplicativo. Faça o equivalente com CBZ/CBR inválido e uma pasta com imagem ilegível.
-- [ ] Abra arquivos na **Fonte local** tradicional e confira um item anterior da biblioteca e um capítulo já baixado.
+- [ ] Abra arquivos na **Fonte local** tradicional e confira um item anterior da biblioteca e um capítulo já baixado. Se a Fonte local estiver no SD, ejete-o, tente atualizar a lista de capítulos e confirme que o progresso anterior continua registrado.
 - [ ] Pelo **Histórico**, abra os detalhes pelo ícone de capa, verifique progresso e adicione um item local à biblioteca. Teste também restaurar um backup de teste e conceder acesso às pastas novamente.
 - [ ] Com duas telas configuradas, valide a página inteira embaixo e o zoom/guiado em cima em PDF e CBZ. Alterne páginas rapidamente, abra prévias, gire ou desligue uma tela e feche/reabra o leitor durante a renderização.
 - [ ] Compare consumo e fluidez em uma sessão longa de leitura no SD e no armazenamento interno. Registre tempo aproximado, tamanho dos arquivos e travamentos ou aquecimento observados.

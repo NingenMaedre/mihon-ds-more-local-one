@@ -296,7 +296,12 @@ actual class LocalSource(
             )
         }
 
-        val chapters = fileSystem.getFilesInMangaDirectory(manga.url)
+        val directory = fileSystem.getMangaDirectory(manga.url)?.takeIf { it.canRead() }
+            ?: throw IOException(context.stringResource(MR.strings.local_folder_unavailable))
+        val files = directory.listFiles()
+            ?: throw IOException(context.stringResource(MR.strings.local_folder_unavailable))
+
+        val chapters = files.asSequence()
             // Only keep supported formats
             .filterNot { it.name.orEmpty().startsWith('.') }
             .filter { it.isDirectory || Format.isSupportedFile(it) }
@@ -331,6 +336,7 @@ actual class LocalSource(
             .sortedWith { c1, c2 ->
                 c2.name.compareToCaseInsensitiveNaturalOrder(c1.name)
             }
+            .toList()
 
         // Copy the cover from the first chapter found if not available
         if (manga.thumbnail_url.isNullOrBlank()) {
